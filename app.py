@@ -17,6 +17,12 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "local-development-only"
 def request_too_large(_error):
     return jsonify({"error": "Dữ liệu gửi lên vượt quá kích thước cho phép."}), 413
 
+
+@app.errorhandler(500)
+def internal_error(error):
+    app.logger.exception("Internal server error: %s", error)
+    return jsonify({"error": "Máy chủ tạm thời không xử lý được yêu cầu."}), 500
+
 # --- CẤU HÌNH API ---
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = os.environ.get(
@@ -164,7 +170,7 @@ def _discover_gemini_urls():
                 urls = discovered
                 _discovered_gemini_urls = urls
                 return urls
-    except requests.exceptions.RequestException:
+    except (requests.exceptions.RequestException, json.JSONDecodeError, ValueError):
         pass
 
     _discovered_gemini_urls = urls

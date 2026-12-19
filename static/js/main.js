@@ -13,7 +13,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(body)
             });
 
-            const responseData = await response.json();
+            const contentType = response.headers.get('content-type') || '';
+            let responseData;
+
+            if (contentType.includes('application/json')) {
+                try {
+                    responseData = await response.json();
+                } catch (_error) {
+                    throw new Error(`Máy chủ trả dữ liệu không hợp lệ (HTTP ${response.status}).`);
+                }
+            } else {
+                await response.text();
+                throw new Error(`Máy chủ tạm thời không phản hồi đúng định dạng (HTTP ${response.status}).`);
+            }
+
             if (!response.ok) {
                 throw new Error(responseData.error || `Lỗi Server: ${response.status}`);
             }
