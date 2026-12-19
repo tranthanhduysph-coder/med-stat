@@ -25,10 +25,15 @@ def internal_error(error):
 
 # --- CẤU HÌNH API ---
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_API_URL = os.environ.get(
-    "GEMINI_API_URL",
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+# Build the endpoint from one explicit model so an old Render override cannot
+# silently keep calling a retired model.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_API_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/models/"
+    f"{GEMINI_MODEL}:generateContent"
 )
+# Kept only for compatibility with the legacy discovery helper below. It is
+# intentionally empty and is never used by the request path.
 GEMINI_FALLBACK_URLS = []
 MAX_API_REQUESTS = int(os.environ.get("MAX_API_REQUESTS", "30"))
 API_WINDOW_SECONDS = int(os.environ.get("API_WINDOW_SECONDS", "60"))
@@ -189,7 +194,8 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     if not API_KEY:
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
-    api_request_urls = [f"{GEMINI_API_URL}?key={API_KEY}"]
+    # Exactly one model and one request per user action.
+    api_request_url = f"{GEMINI_API_URL}?key={API_KEY}"
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -204,15 +210,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     headers = {"Content-Type": "application/json"}
     
     try:
-        response = None
-        retryable_statuses = {429, 500, 502, 503, 504}
-        for candidate_url in api_request_urls:
-            response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
-
-            if response.status_code == 200:
-                break
-            if response.status_code not in {400, 404, 429}:
-                break
+        response = requests.post(api_request_url, headers=headers, data=json.dumps(payload), timeout=120)
 
         if response.status_code == 200:
             result = response.json()
@@ -304,12 +302,12 @@ def ethics():
 
 @app.route("/api/status")
 def api_status():
-    available_models = _available_gemini_models() if API_KEY else []
     return jsonify({
         "service": "ok",
         "gemini": "configured" if API_KEY else "missing_api_key",
         "gemini_url": GEMINI_API_URL if API_KEY else None,
-        "available_models": ["gemini-2.5-flash-lite"] if API_KEY else [],
+        "model": GEMINI_MODEL if API_KEY else None,
+        "available_models": [GEMINI_MODEL] if API_KEY else [],
     })
 
 # --- CÁC API ENDPOINT (LOGIC AI) ---

@@ -1,7 +1,7 @@
 import unittest
 import unittest.mock
 
-from app import app, API_REQUESTS
+from app import app, API_REQUESTS, GEMINI_API_URL, GEMINI_MODEL
 
 
 class MedStatTestCase(unittest.TestCase):
@@ -38,7 +38,8 @@ class MedStatTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(response.get_json()['gemini'], ('configured', 'missing_api_key'))
         if response.get_json()['gemini'] == 'configured':
-            self.assertEqual(response.get_json()['available_models'], ['gemini-2.5-flash-lite'])
+            self.assertEqual(response.get_json()['available_models'], [GEMINI_MODEL])
+            self.assertIn(f'/models/{GEMINI_MODEL}:generateContent', GEMINI_API_URL)
 
     def test_assistant_rejects_malformed_json(self):
         response = self.client.post('/api/assistant', data='not-json', content_type='text/plain')
@@ -51,6 +52,22 @@ class MedStatTestCase(unittest.TestCase):
     def test_assistant_rejects_overlong_query(self):
         response = self.client.post('/api/assistant', json={'query': 'x' * 4001})
         self.assertEqual(response.status_code, 400)
+
+    def test_gemini_request_uses_only_configured_model(self):
+        fake_response = unittest.mock.Mock(
+            status_code=200,
+            text='',
+        )
+        fake_response.json.return_value = {
+            'candidates': [{'content': {'parts': [{'text': 'ok'}]}}]
+        }
+        with unittest.mock.patch('app.API_KEY', 'test-key'), \
+                unittest.mock.patch('app.requests.post', return_value=fake_response) as post:
+            response = self.client.post('/api/assistant', json={'query': 'p-value là gì?'})
+        self.assertEqual(response.status_code, 200)
+        called_url = post.call_args.args[0]
+        self.assertIn(f'/models/{GEMINI_MODEL}:generateContent?key=test-key', called_url)
+        self.assertNotIn('flash-lite', called_url)
 
     def test_api_rate_limit(self):
         API_REQUESTS.clear()
