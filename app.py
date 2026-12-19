@@ -27,17 +27,9 @@ def internal_error(error):
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = os.environ.get(
     "GEMINI_API_URL",
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
 )
 GEMINI_FALLBACK_URLS = []
-for model_name in (
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-):
-    fallback_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-    if fallback_url != GEMINI_API_URL:
-        GEMINI_FALLBACK_URLS.append(fallback_url)
 MAX_API_REQUESTS = int(os.environ.get("MAX_API_REQUESTS", "30"))
 API_WINDOW_SECONDS = int(os.environ.get("API_WINDOW_SECONDS", "60"))
 MAX_QUERY_LENGTH = int(os.environ.get("MAX_QUERY_LENGTH", "4000"))
@@ -197,8 +189,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     if not API_KEY:
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
-    discovered_urls = _discover_gemini_urls()
-    api_request_urls = [f"{url}?key={API_KEY}" for url in discovered_urls]
+    api_request_urls = [f"{GEMINI_API_URL}?key={API_KEY}"]
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -216,11 +207,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
         for candidate_url in api_request_urls:
-            for attempt in range(2):
-                response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
-                if response.status_code not in retryable_statuses or attempt == 2:
-                    break
-                time.sleep(attempt + 1)
+            response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
 
             if response.status_code == 200:
                 break
@@ -321,7 +308,7 @@ def api_status():
         "service": "ok",
         "gemini": "configured" if API_KEY else "missing_api_key",
         "gemini_url": GEMINI_API_URL if API_KEY else None,
-        "available_models": available_models,
+        "available_models": ["gemini-2.5-flash-lite"] if API_KEY else [],
     })
 
 # --- CÁC API ENDPOINT (LOGIC AI) ---

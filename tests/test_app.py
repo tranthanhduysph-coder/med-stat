@@ -35,6 +35,8 @@ class MedStatTestCase(unittest.TestCase):
         response = self.client.get('/api/status')
         self.assertEqual(response.status_code, 200)
         self.assertIn(response.get_json()['gemini'], ('configured', 'missing_api_key'))
+        if response.get_json()['gemini'] == 'configured':
+            self.assertEqual(response.get_json()['available_models'], ['gemini-2.5-flash-lite'])
 
     def test_assistant_rejects_malformed_json(self):
         response = self.client.post('/api/assistant', data='not-json', content_type='text/plain')
