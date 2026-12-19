@@ -23,6 +23,15 @@ GEMINI_API_URL = os.environ.get(
     "GEMINI_API_URL",
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
 )
+GEMINI_FALLBACK_URLS = []
+for model_name in (
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+):
+    fallback_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+    if fallback_url != GEMINI_API_URL:
+        GEMINI_FALLBACK_URLS.append(fallback_url)
 MAX_API_REQUESTS = int(os.environ.get("MAX_API_REQUESTS", "30"))
 API_WINDOW_SECONDS = int(os.environ.get("API_WINDOW_SECONDS", "60"))
 MAX_QUERY_LENGTH = int(os.environ.get("MAX_QUERY_LENGTH", "4000"))
@@ -118,6 +127,10 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
     request_url = f"{GEMINI_API_URL}?key={API_KEY}"
+    fallback_request_urls = [
+        f"{fallback_url}?key={API_KEY}"
+        for fallback_url in GEMINI_FALLBACK_URLS
+    ]
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -134,11 +147,19 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
-        for attempt in range(3):
-            response = requests.post(request_url, headers=headers, data=json.dumps(payload), timeout=120)
-            if response.status_code not in retryable_statuses or attempt == 2:
+        api_request_urls = [request_url] + fallback_request_urls
+
+        for candidate_url in api_request_urls:
+            for attempt in range(3):
+                response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
+                if response.status_code not in retryable_statuses or attempt == 2:
+                    break
+                time.sleep(attempt + 1)
+
+            if response.status_code == 200:
                 break
-            time.sleep(attempt + 1)
+            if response.status_code not in {404, 429}:
+                break
 
         if response.status_code == 200:
             result = response.json()
@@ -178,7 +199,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
             if response.status_code in {401, 403}:
                 return {"error": "Gemini từ chối xác thực API key. Hãy kiểm tra GEMINI_API_KEY."}, 401
             if response.status_code == 404:
-                return {"error": "Gemini model hoặc endpoint không tồn tại. Hãy kiểm tra GEMINI_API_URL."}, 404
+                return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
             if response.status_code == 429:
                 return {"error": "Gemini đang giới hạn yêu cầu. Vui lòng thử lại sau."}, 429
             return {"error": f"Gemini tạm thời không phản hồi (HTTP {response.status_code})."}, response.status_code
