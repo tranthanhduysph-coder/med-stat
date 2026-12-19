@@ -197,8 +197,10 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     if not API_KEY:
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
-    discovered_urls = _discover_gemini_urls()
-    api_request_urls = [f"{url}?key={API_KEY}" for url in discovered_urls]
+    api_request_urls = [
+        f"{GEMINI_API_URL}?key={API_KEY}",
+        *[f"{fallback_url}?key={API_KEY}" for fallback_url in GEMINI_FALLBACK_URLS[:1]],
+    ]
     if not api_request_urls:
         return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
     payload = {
@@ -217,7 +219,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
-        for candidate_url in api_request_urls[:5]:
+        for candidate_url in api_request_urls:
             for attempt in range(3):
                 response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
                 if response.status_code not in retryable_statuses or attempt == 2:
