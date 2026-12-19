@@ -201,8 +201,6 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
         f"{GEMINI_API_URL}?key={API_KEY}",
         *[f"{fallback_url}?key={API_KEY}" for fallback_url in GEMINI_FALLBACK_URLS[:1]],
     ]
-    if not api_request_urls:
-        return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
