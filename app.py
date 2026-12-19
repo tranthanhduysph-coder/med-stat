@@ -212,7 +212,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
 
             if response.status_code == 200:
                 break
-            if response.status_code not in {404, 429}:
+            if response.status_code not in {400, 404, 429}:
                 break
 
         if response.status_code == 200:
@@ -256,6 +256,9 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
                 return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
             if response.status_code == 429:
                 return {"error": "Gemini đang giới hạn yêu cầu. Vui lòng thử lại sau."}, 429
+            if response.status_code == 400:
+                detail = response.text.strip().replace("\n", " ")[:500]
+                return {"error": f"Gemini từ chối yêu cầu (HTTP 400): {detail}"}, 400
             return {"error": f"Gemini tạm thời không phản hồi (HTTP {response.status_code})."}, response.status_code
     except requests.exceptions.RequestException as e:
         return {"error": f"Lỗi kết nối: {e}"}, 500
