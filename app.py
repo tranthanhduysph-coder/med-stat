@@ -27,7 +27,7 @@ def internal_error(error):
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 # Build the endpoint from one explicit model so an old Render override cannot
 # silently keep calling a retired model.
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 GEMINI_API_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
     f"{GEMINI_MODEL}:generateContent"
@@ -251,6 +251,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
                 return {"error": "Gemini từ chối xác thực API key. Hãy kiểm tra GEMINI_API_KEY."}, 401
             if response.status_code == 404:
                 detail = response.text.strip().replace("\n", " ")[:500]
+                return {"error": f"Gemini model {GEMINI_MODEL} returned HTTP 404: {detail}"}, 404
                 return {"error": f"Gemini không tìm thấy model Flash Lite (HTTP 404): {detail}"}, 404
             if response.status_code == 429:
                 return {"error": "Gemini đang giới hạn yêu cầu. Vui lòng thử lại sau."}, 429

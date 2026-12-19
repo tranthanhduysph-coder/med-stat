@@ -67,7 +67,7 @@ class MedStatTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         called_url = post.call_args.args[0]
         self.assertIn(f'/models/{GEMINI_MODEL}:generateContent?key=test-key', called_url)
-        self.assertNotIn('flash-lite', called_url)
+        self.assertIn(GEMINI_MODEL, called_url)
 
     def test_api_rate_limit(self):
         API_REQUESTS.clear()

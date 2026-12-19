@@ -28,7 +28,7 @@ python -m unittest discover -s tests -v
 ## Cấu hình
 
 - `GEMINI_API_KEY`: API key của Gemini.
-- `GEMINI_MODEL`: model Gemini duy nhất, mặc định `gemini-2.5-flash`. URL API được dựng tự động từ model này; không dùng `GEMINI_API_URL` cũ.
+- `GEMINI_MODEL`: model Gemini duy nhất, mặc định `gemini-3.5-flash-lite`. URL API được dựng tự động từ model này; không dùng `GEMINI_API_URL` cũ.
 - `SECRET_KEY`: chuỗi bí mật cho Flask session, bắt buộc thay trong production.
 - `FLASK_DEBUG`: `1` để bật debug mode, mặc định `0`.
 - `PORT`: cổng chạy server, mặc định `5000`.
