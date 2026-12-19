@@ -115,7 +115,7 @@ COURSE_MODULES = {
 # --- HÀM GỌI GEMINI (TRUNG TÂM) ---
 def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_schema=None):
     if not API_KEY:
-        return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 500
+        return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
     request_url = f"{GEMINI_API_URL}?key={API_KEY}"
     payload = {
@@ -223,6 +223,14 @@ def ai_assistant():
 @app.route("/ethics")
 def ethics():
     return render_template("ethics.html")
+
+@app.route("/api/status")
+def api_status():
+    return jsonify({
+        "service": "ok",
+        "gemini": "configured" if API_KEY else "missing_api_key",
+        "gemini_url": GEMINI_API_URL if API_KEY else None,
+    })
 
 # --- CÁC API ENDPOINT (LOGIC AI) ---
 @app.route("/api/quiz", methods=["POST"])

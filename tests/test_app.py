@@ -28,8 +28,13 @@ class MedStatTestCase(unittest.TestCase):
 
     def test_quiz_requires_api_key(self):
         response = self.client.post('/api/quiz', json={'chapterId': '1'})
-        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.status_code, 503)
         self.assertIn('GEMINI_API_KEY', response.get_json()['error'])
+
+    def test_status_reports_missing_api_key(self):
+        response = self.client.get('/api/status')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(response.get_json()['gemini'], ('configured', 'missing_api_key'))
 
     def test_assistant_rejects_malformed_json(self):
         response = self.client.post('/api/assistant', data='not-json', content_type='text/plain')
