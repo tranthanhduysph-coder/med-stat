@@ -26,10 +26,12 @@ class MedStatTestCase(unittest.TestCase):
         response = self.client.get('/')
         self.assertIn('Khái niệm, vai trò', response.get_data(as_text=True))
 
-    def test_quiz_requires_api_key(self):
+    def test_quiz_works_with_offline_fallback(self):
         response = self.client.post('/api/quiz', json={'chapterId': '1'})
-        self.assertEqual(response.status_code, 503)
-        self.assertIn('GEMINI_API_KEY', response.get_json()['error'])
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload['source'], 'offline')
+        self.assertEqual(len(payload['data']), 20)
 
     def test_status_reports_missing_api_key(self):
         response = self.client.get('/api/status')

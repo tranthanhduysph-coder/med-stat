@@ -252,7 +252,8 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
             if response.status_code in {401, 403}:
                 return {"error": "Gemini từ chối xác thực API key. Hãy kiểm tra GEMINI_API_KEY."}, 401
             if response.status_code == 404:
-                return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
+                detail = response.text.strip().replace("\n", " ")[:500]
+                return {"error": f"Gemini không tìm thấy model Flash Lite (HTTP 404): {detail}"}, 404
             if response.status_code == 429:
                 return {"error": "Gemini đang giới hạn yêu cầu. Vui lòng thử lại sau."}, 429
             if response.status_code == 400:
@@ -312,6 +313,45 @@ def api_status():
     })
 
 # --- CÁC API ENDPOINT (LOGIC AI) ---
+def _offline_quiz(chapter_title):
+    base_questions = [
+        ("Nghiên cứu khoa học y học chủ yếu nhằm mục đích nào?", ["Tạo tri thức mới dựa trên bằng chứng", "Chẩn đoán chắc chắn mọi bệnh nhân", "Thay thế quy trình lâm sàng", "Tăng doanh thu bệnh viện"], 0, "NCKH khai thác bằng chứng để tạo tri thức và hỗ trợ quyết định y khoa."),
+        ("Y học thực chứng dựa chủ yếu trên điều gì?", ["Kinh nghiệm cá nhân duy nhất", "Bằng chứng khoa học và tình huống lâm sàng", "Ý kiến được lan truyền nhiều nhất", "Chỉ số doanh thu"], 1, "Y học thực chứng kết hợp bằng chứng, chuyên môn lâm sàng và ưu tiên người bệnh."),
+        ("Thiết kế mô tả dùng để làm gì?", ["Mô tả tình trạng hoặc tỷ lệ", "Luôn chứng minh nhân quả", "Thay thế kiểm định thống kê", "Giảm thiếu dữ liệu bằng ảo đoán"], 0, "Nghiên cứu mô tả mô tả đặc điểm, phân bố hoặc tỷ lệ hiện tượng."),
+        ("Thiết kế can thiệp có đặc điểm chính là gì?", ["Quan sát không tác động", "Chủ động can thiệp rồi đánh giá kết quả", "Chỉ thu thập dữ liệu cũ", "Không có nhóm so sánh"], 1, "Thiết kế can thiệp chủ động áp dụng tác động và đánh giá kết quả."),
+        ("Mục tiêu tổng quát cần thể hiện điều gì?", ["Một mục đích bao quát và đo lường", "Danh sách câu lệnh SPSS", "Tên phương pháp thống kê", "Một phỏng đoán không rõ ràng"], 0, "Mục tiêu tổng quát nêu mục đích chính, đúng với phạm vi nghiên cứu."),
+        ("Cỡ mẫu ảnh hưởng trực tiếp đến điều gì?", ["Độ chính xác ước lượng", "Màu chữ báo cáo", "Tên phần mềm", "Thời gian chiếu video"], 0, "Cỡ mẫu quá nhỏ có thể làm giảm độ chính xác và sức mạnh thống kê."),
+        ("Biến phụ thuộc là gì?", ["Kết quả được quan sát", "Yếu tố tác động dự kiến", "Biến cố định theo luật", "Biến ID của người tham gia"], 0, "Biến phụ thuộc là kết quả hoặc kết cục nghiên cứu cần đo."),
+        ("Biến độc lập là gì?", ["Yếu tố được xem là tác động hoặc phơi nhiễm", "Bảng kết quả", "Giá trị p", "Sai số đo lường"], 0, "Biến độc lập là yếu tố dự kiến ảnh hưởng đến biến phụ thuộc."),
+        ("P-value được diễn giải như thế nào?", ["Xác suất quan sát kết quả khi H0 đúng", "Xác suất H0 chắc chắn đúng", "Sai số loại I đã biết", "Độ lớn tác động"], 0, "P-value là xác suất nhận kết quả ít nhất cực đoan như quan sát khi H0 đúng."),
+        ("P < 0.05 trong kiểm định thường dẫn tới kết luận gì?", ["Bác bỏ H0 theo ngưỡng đã chọn", "Chứng minh H0 tuyệt đối sai", "Chứng minh nguyên nhân chắc chắn", "Không cần phân tích thêm"], 0, "P < ngưỡng α cho bằng chứng thống kê bác bỏ H0, không chứng minh tuyệt đối."),
+    ]
+
+    extras = [
+        ("Khoảng tin cậy 95% biểu thị điều gì?", ["Phạm vi ước lượng hợp lý của tham số", "100% chắc chắn kết quả", "Giá trị p luôn bằng 0.05", "Số lượng mẫu bắt buộc"], 0, "Khoảng tin cậy cho mức không chắc chắn của ước lượng tham số."),
+        ("Sai lệch lựa chọn xuất hiện chủ yếu khi nào?", ["Cách chọn mẫu không đại diện", "Mẫu quá lớn", "Dùng trung bình", "Lưu trữ dữ liệu"], 0, "Sai lệch lựa chọn do quá trình chọn đối tượng không đại diện quần thể."),
+        ("Sai lệch đo lường nghĩa là gì?", ["Dữ liệu đo sai hoặc không nhất quán", "Không có cỡ mẫu", "Không có mục tiêu", "Không ghi tài liệu"], 0, "Sai lệch đo lường làm lệch giá trị quan sát so với giá trị thực."),
+        ("Thống kê mô tả dùng để làm gì?", ["Tóm tắt dữ liệu", "Kiểm định nhân quả chắc chắn", "Thay đề cương", "Công bố kết quả trước"], 0, "Thống kê mô tả tóm tắt đặc điểm mẫu bằng tần suất, trung bình hoặc SD."),
+        ("Thống kê suy luận dùng để làm gì?", ["Khái quát từ mẫu lên quần thể", "Chỉ liệt kê dữ liệu", "Tính mọi giá trị bằng tay", "Thay đổi đề tài"], 0, "Thống kê suy luận dùng mẫu để ước lượng hoặc kiểm định ở quần thể."),
+        ("SPSS chủ yếu hỗ trợ công việc nào?", ["Nhập, xử lý và phân tích dữ liệu", "Viết Tuyên ngôn Helsinki", "Chẩn đoán bệnh trực tiếp", "Thay hội đồng đạo đức"], 0, "SPSS hỗ trợ quản lý dữ liệu và chạy các phép phân tích thống kê."),
+        ("Nghiên cứu cần xin phê duyệt IRB vào thời điểm nào?", ["Trước thu thập dữ liệu đối với nghiên cứu trên con người", "Sau khi công bố", "Chỉ sau khi phát hiện rủi ro", "Không bao giờ"], 0, "Hồ sơ đạo đức cần được xem xét trước tuyển đối tượng và thu thập dữ liệu."),
+        ("Đồng ý sau khi được thông tin yêu cầu điều gì?", ["Người tham gia hiểu và tự nguyện", "Người tham gia ký trước", "Gia đình luôn thay thế", "Không cần giải thích rủi ro"], 0, "Đồng ý tự nguyện phải dựa trên thông tin đầy đủ về mục đích, rủi ro và quyền rút lui."),
+        ("Bảo mật dữ liệu có vai trò gì?", ["Hạn chế truy cập và bảo vệ thông tin nhận dạng", "Công khai hồ sơ bệnh nhân", "Xóa toàn bộ dữ liệu", "Chỉ đổi tên file"], 0, "Bảo mật gồm mã hóa, phân quyền, lưu trữ và quy định truy cập dữ liệu."),
+        ("Cấu trúc IMRAD gồm những phần nào?", ["Introduction, Methods, Results, Discussion", "Summary, Menu, Results, Data", "IRB, Mean, Ratio, Discussion", "Title, Menu, Review, Download"], 0, "IMRAD là Introduction, Methods, Results và Discussion."),
+    ]
+
+    questions = base_questions + extras
+    return [
+        {
+            "question": question,
+            "options": options,
+            "correct_answer_index": correct,
+            "explanation": explanation,
+        }
+        for question, options, correct, explanation in questions
+    ]
+
+
 @app.route("/api/quiz", methods=["POST"])
 def api_quiz():
     data, error = _json_object()
@@ -338,6 +378,8 @@ def api_quiz():
         }
     }
     response, status_code = _call_gemini_api(user_query, system_prompt, json_schema=QUIZ_SCHEMA)
+    if status_code != 200:
+        return jsonify({"data": _offline_quiz(chapter_title), "source": "offline"}), 200
     return jsonify(response), status_code
 
 # --- API MỚI CHO BÀI TẬP VẬN DỤNG ---
