@@ -149,18 +149,26 @@ def _discover_gemini_urls():
         )
         if response.status_code == 200:
             models = response.json().get("models", [])
-            generate_models = [
-                model for model in models
-                if "generateContent" in model.get("supportedGenerationMethods", [])
-                and "models/" in model.get("name", "")
-            ]
+            generate_models = []
+            for model in models:
+                model_name = model.get("name", "")
+                lowered_name = model_name.lower()
+                if "generateContent" not in model.get("supportedGenerationMethods", []):
+                    continue
+                if "models/" not in model_name:
+                    continue
+                if any(marker in lowered_name for marker in (
+                    "image", "tts", "transcribe", "embed", "robotics", "lyria", "gemma"
+                )):
+                    continue
+                generate_models.append(model)
             generate_models.sort(key=lambda model: (
                 "flash" not in model.get("name", "").lower(),
                 model.get("name", ""),
             ))
 
             discovered = []
-            for model in generate_models:
+            for model in generate_models[:5]:
                 model_name = model["name"].removeprefix("models/")
                 endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
                 if endpoint not in discovered:
@@ -209,7 +217,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
-        for candidate_url in api_request_urls:
+        for candidate_url in api_request_urls[:5]:
             for attempt in range(3):
                 response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
                 if response.status_code not in retryable_statuses or attempt == 2:
