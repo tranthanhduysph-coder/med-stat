@@ -122,15 +122,71 @@ COURSE_MODULES = {
 }
 
 # --- HÀM GỌI GEMINI (TRUNG TÂM) ---
+_discovered_gemini_urls = None
+
+
+def _discover_gemini_urls():
+    global _discovered_gemini_urls
+    if _discovered_gemini_urls is not None:
+        return _discovered_gemini_urls
+
+    urls = [GEMINI_API_URL] + GEMINI_FALLBACK_URLS
+
+    if not API_KEY:
+        _discovered_gemini_urls = []
+        return _discovered_gemini_urls
+
+    try:
+        response = requests.get(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={API_KEY}",
+            timeout=30,
+        )
+        if response.status_code == 200:
+            models = response.json().get("models", [])
+            generate_models = [
+                model for model in models
+                if "generateContent" in model.get("supportedGenerationMethods", [])
+                and "models/" in model.get("name", "")
+            ]
+            generate_models.sort(key=lambda model: (
+                "flash" not in model.get("name", "").lower(),
+                model.get("name", ""),
+            ))
+
+            discovered = []
+            for model in generate_models:
+                model_name = model["name"].removeprefix("models/")
+                endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                if endpoint not in discovered:
+                    discovered.append(endpoint)
+
+            if discovered:
+                urls = discovered
+                _discovered_gemini_urls = urls
+                return urls
+    except requests.exceptions.RequestException:
+        pass
+
+    _discovered_gemini_urls = urls
+    return urls
+
+
+def _available_gemini_models():
+    urls = _discover_gemini_urls()
+    return [
+        url.rsplit("/models/", 1)[1].split(":", 1)[0]
+        for url in urls
+    ]
+
+
 def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_schema=None):
     if not API_KEY:
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 503
 
-    request_url = f"{GEMINI_API_URL}?key={API_KEY}"
-    fallback_request_urls = [
-        f"{fallback_url}?key={API_KEY}"
-        for fallback_url in GEMINI_FALLBACK_URLS
-    ]
+    discovered_urls = _discover_gemini_urls()
+    api_request_urls = [f"{url}?key={API_KEY}" for url in discovered_urls]
+    if not api_request_urls:
+        return {"error": "Không tìm thấy model Gemini phù hợp cho API key hiện tại."}, 404
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -147,8 +203,6 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     try:
         response = None
         retryable_statuses = {429, 500, 502, 503, 504}
-        api_request_urls = [request_url] + fallback_request_urls
-
         for candidate_url in api_request_urls:
             for attempt in range(3):
                 response = requests.post(candidate_url, headers=headers, data=json.dumps(payload), timeout=120)
@@ -247,10 +301,12 @@ def ethics():
 
 @app.route("/api/status")
 def api_status():
+    available_models = _available_gemini_models() if API_KEY else []
     return jsonify({
         "service": "ok",
         "gemini": "configured" if API_KEY else "missing_api_key",
         "gemini_url": GEMINI_API_URL if API_KEY else None,
+        "available_models": available_models,
     })
 
 # --- CÁC API ENDPOINT (LOGIC AI) ---
