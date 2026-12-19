@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261219">
     <style>
         body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
         ::-webkit-scrollbar { width: 8px; }
@@ -90,32 +90,33 @@
 <body class="h-full flex flex-col">
     <div id="loading-spinner"></div>
 
-    <header class="bg-white shadow-md sticky top-0 z-50">
-        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
-                <a href="/" class="flex items-center space-x-2 flex-shrink-0">
-                    <i class='bx bxs-brain text-3xl text-blue-600'></i>
-                    <span class="text-xl font-bold text-gray-800 hidden sm:block">NCKH Y học (AI)</span>
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Điều hướng chính">
+            <a href="/" class="brand" aria-label="Trang chủ khóa học">
+                <span class="brand-mark"><i class='bx bx-plus-medical'></i></span>
+                <span class="brand-copy">
+                    <strong>NCKH & Thống kê Y học</strong>
+                    <small>Học phần trực tuyến</small>
+                </span>
+            </a>
+
+            <div class="nav-links">
+                {% set active_page = request.endpoint %}
+                <a href="/" class="nav-link {% if active_page == 'home' or active_page == 'chapter' %}active{% endif %}">
+                    <i class='bx bx-book-open'></i><span>Học phần</span>
                 </a>
-                
-                <div class="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
-                    {% set active_page = request.endpoint %}
-                    <a href="/" class="nav-link {% if active_page == 'home' %}active{% endif %}">
-                        <i class='bx bxs-book-open sm:mr-2'></i> <span class="hidden sm:inline">Module Học tập</span>
-                    </a>
-                    <a href="/proposal-builder" class="nav-link {% if active_page == 'proposal_builder' %}active{% endif %}">
-                        <i class='bx bxs-edit-alt sm:mr-2'></i> <span class="hidden sm:inline">Tạo Đề cương</span>
-                    </a>
-                    <a href="/ai-tools" class="nav-link {% if active_page == 'ai_tools' %}active{% endif %}">
-                        <i class='bx bxs-wrench sm:mr-2'></i> <span class="hidden sm:inline">Công cụ AI</span>
-                    </a>
-                    <a href="/ai-assistant" class="nav-link {% if active_page == 'ai_assistant' %}active{% endif %}">
-                        <i class='bx bxs-conversation sm:mr-2'></i> <span class="hidden sm:inline">Trợ lý AI</span>
-                    </a>
-                    <a href="/ethics" class="nav-link {% if active_page == 'ethics' %}active{% endif %}">
-                        <i class='bx bxs-shield-check sm:mr-2'></i> <span class="hidden sm:inline">Đạo đức NCKH</span>
-                    </a>
-                </div>
+                <a href="/proposal-builder" class="nav-link {% if active_page == 'proposal_builder' %}active{% endif %}">
+                    <i class='bx bx-edit-alt'></i><span>Đề cương</span>
+                </a>
+                <a href="/ai-tools" class="nav-link {% if active_page == 'ai_tools' %}active{% endif %}">
+                    <i class='bx bx-analyse'></i><span>Công cụ</span>
+                </a>
+                <a href="/ai-assistant" class="nav-link {% if active_page == 'ai_assistant' %}active{% endif %}">
+                    <i class='bx bx-message-rounded'></i><span>Trợ giúp</span>
+                </a>
+                <a href="/ethics" class="nav-link {% if active_page == 'ethics' %}active{% endif %}">
+                    <i class='bx bx-shield-quarter'></i><span>Đạo đức</span>
+                </a>
             </div>
         </nav>
     </header>
@@ -124,13 +125,13 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="bg-white mt-12 border-t border-gray-200">
+    <footer class="site-footer mt-12">
         <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
             <p class="text-sm">
                 Phát triển bởi <span class="font-medium text-gray-700">ThS. Trần Thanh Duy</span> | Email: <a href="mailto:ttduy@sgu.edu.vn" class="text-blue-600 hover:underline">ttduy@sgu.edu.vn</a>
             </p>
             <p class="text-sm mt-1">
-                Trang web này sử dụng AI tạo sinh. <button id="open-disclaimer-btn" class="text-blue-600 hover:underline font-medium">Xem Cảnh báo & Miễn trừ trách nhiệm</button>
+                Công cụ hỗ trợ học tập. <button id="open-disclaimer-btn" class="text-blue-600 hover:underline font-medium">Xem cảnh báo sử dụng</button>
             </p>
         </div>
     </footer>
@@ -166,7 +167,7 @@
                 
                 <div id="quiz-loading" class="text-center py-10 flex flex-col items-center">
                     <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mb-4"></div>
-                    <p class="text-lg text-gray-600">AI đang tạo 20 câu hỏi trắc nghiệm, vui lòng chờ...</p>
+                    <p class="text-lg text-gray-600">Đang tạo bộ câu hỏi trắc nghiệm, vui lòng chờ...</p>
                 </div>
                 
                 <form id="quiz-form" class="hidden space-y-5"></form>
@@ -201,7 +202,7 @@
                 <!-- Trạng thái Đang tải -->
                 <div id="practice-loading" class="text-center py-10 flex flex-col items-center">
                     <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mb-4"></div>
-                    <p class="text-lg text-gray-600">AI đang tạo bài tập vận dụng (SPSS), vui lòng chờ...</p>
+                    <p class="text-lg text-gray-600">Đang tạo bài tập vận dụng SPSS, vui lòng chờ...</p>
                 </div>
                 
                 <!-- Nội dung Bài tập (hiện ra sau) -->

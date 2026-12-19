@@ -2,49 +2,150 @@
 {% block title %}Đạo đức Nghiên cứu{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-    <div class="lg:grid lg:grid-cols-3 lg:gap-8">
-        
-        <div class="lg:col-span-2 bg-white p-6 sm:p-8 rounded-lg shadow-md">
-            {% include 'ethics_content.html' %}
+<div class="ethics-shell">
+    <header class="ethics-header">
+        <div>
+            <p class="ethics-eyebrow">Module đạo đức nghiên cứu</p>
+            <h1>Quy trình xem xét đạo đức</h1>
+            <p>Chuẩn bị, nộp hồ sơ và theo dõi nghiên cứu tại Hội đồng Đạo đức nghiên cứu (IRB/ERC).</p>
         </div>
+        <div class="ethics-status">
+            <span>Trạng thái tham khảo</span>
+            <strong>Chưa nộp hồ sơ</strong>
+        </div>
+    </header>
 
-        <div class="lg:col-span-1 mt-8 lg:mt-0">
-            <div class="bg-white rounded-lg shadow-md flex flex-col h-[80vh] sticky top-24">
-                <div class="p-4 border-b flex items-center space-x-3">
-                    <div class="flex-shrink-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                        <i class='bx bxs-shield-check text-2xl text-white'></i>
-                    </div>
-                    <div>
-                        <h3 class="font-semibold text-gray-800">AI Cố vấn Đạo đức</h3>
-                        <p class="text-xs text-gray-500">Trao đổi về Helsinki, Belmont...</p>
+    <nav class="irb-progress" aria-label="Các giai đoạn IRB">
+        <a href="#irb-1" class="active"><span>01</span><strong>Phân loại nghiên cứu</strong></a>
+        <a href="#irb-2"><span>02</span><strong>Chuẩn bị hồ sơ</strong></a>
+        <a href="#irb-3"><span>03</span><strong>Tiền thẩm tra</strong></a>
+        <a href="#irb-4"><span>04</span><strong>Xem xét IRB</strong></a>
+        <a href="#irb-5"><span>05</span><strong>Quyết định</strong></a>
+        <a href="#irb-6"><span>06</span><strong>Giám sát sau phê duyệt</strong></a>
+    </nav>
+
+    <div class="irb-layout">
+        <main class="irb-main">
+            <section class="irb-section" id="irb-1">
+                <div class="section-index">01</div>
+                <div>
+                    <p class="section-kicker">Trước khi viết đề cương</p>
+                    <h2>Phân loại nghiên cứu có cần xem xét IRB</h2>
+                    <p>Nghiên cứu trên con người hoặc sử dụng dữ liệu/vật liệu có thể nhận dạng thường cần xem xét trước khi thu thập dữ liệu.</p>
+                    <div class="decision-grid">
+                        <div><strong>Nghiên cứu trên con người</strong><span>Bệnh nhân, tình nguyện viên, phỏng vấn, can thiệp hoặc theo dõi.</span></div>
+                        <div><strong>Dữ liệu có thể nhận dạng</strong><span>Hồ sơ bệnh án, mã định danh đảo ngược được hoặc dữ liệu sinh trắc học.</span></div>
+                        <div><strong>Mục đích quy định</strong><span>Xác nhận loại xem xét: miễn trừ, miễn xét, rút gọn hoặc hội đồng đầy đủ.</span></div>
                     </div>
                 </div>
-                
-                <div id="ethics-chat-window" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
-                    <div class="flex items-start space-x-3">
-                        <div class="flex-shrink-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                            <i class='bx bxs-shield-check text-2xl text-white'></i>
-                        </div>
-                        <div class="bg-gray-200 p-3 rounded-lg rounded-tl-none shadow-sm max-w-[80%]">
-                            <p class="ai-response text-sm text-gray-800">
-                                Chào bạn. Tôi là AI chuyên về Đạo đức Nghiên cứu. Bạn có thể hỏi tôi về Tuyên ngôn Helsinki (nội dung bên trái) hoặc các nguyên tắc đạo đức khác như Báo cáo Belmont.
-                            </p>
-                        </div>
+            </section>
+
+            <section class="irb-section" id="irb-2">
+                <div class="section-index">02</div>
+                <div>
+                    <p class="section-kicker">Chuẩn bị hồ sơ</p>
+                    <h2>Bộ hồ sơ nộp IRB</h2>
+                    <p>Chuẩn bị trước khi tuyển chọn hoặc thu thập dữ liệu.</p>
+                    <div class="document-grid">
+                        <label><input type="checkbox"><span><strong>Đề cương nghiên cứu</strong><small>Mục tiêu, thiết kế, cỡ mẫu, phân tích và kế hoạch rủi ro</small></span></label>
+                        <label><input type="checkbox"><span><strong>Phiếu đồng ý tham gia</strong><small>Ngôn ngữ dễ hiểu, quyền rút lui và thông tin liên hệ</small></span></label>
+                        <label><input type="checkbox"><span><strong>Công cụ thu thập</strong><small>Phiếu hỏi, case report form hoặc hướng dẫn phỏng vấn</small></span></label>
+                        <label><input type="checkbox"><span><strong>Thông tin tuyển dụng</strong><small>Tờ rơi, poster, tin tuyển chọn hoặc kịch bản lời mời</small></span></label>
+                        <label><input type="checkbox"><span><strong>CV và xung đột lợi ích</strong><small>Nhà nghiên cứu chính, đồng nghiên cứu và nhà tài trợ</small></span></label>
+                        <label><input type="checkbox"><span><strong>Kế hoạch dữ liệu</strong><small>Mã hóa, lưu trữ, truy cập, chuyển giao và thời hạn lưu</small></span></label>
                     </div>
                 </div>
-                
-                <form id="ethics-chat-form" class="p-4 border-t bg-white">
-                    <div class="flex items-center space-x-3">
-                        <input type="text" id="ethics-chat-input" placeholder="Hỏi về sự đồng ý tự nguyện..." class="flex-grow border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <button type="submit" id="btn-send-ethics-chat" class="bg-blue-600 text-white rounded-lg p-2.5 flex-shrink-0 hover:bg-blue-700">
-                            <i class='bx bxs-send text-xl'></i>
-                        </button>
+            </section>
+
+            <section class="irb-section" id="irb-3">
+                <div class="section-index">03</div>
+                <div>
+                    <p class="section-kicker">Tiếp nhận hồ sơ</p>
+                    <h2>Tiền thẩm tra theo quy trình cơ sở</h2>
+                    <div class="process-list">
+                        <div><span>A</span><p><strong>Nộp hồ sơ đầy đủ</strong><small>Dùng biểu mẫu và hệ thống quản lý hồ sơ của cơ sở.</small></p></div>
+                        <div><span>B</span><p><strong>Kiểm tra tính đầy đủ</strong><small>Nhân viên IRB xác nhận còn thiếu, trùng hoặc không nhất quán.</small></p></div>
+                        <div><span>C</span><p><strong>Phản hồi biên tập</strong><small>Nhà nghiên cứu cập nhật hồ sơ và nộp lại trong thời hạn quy định.</small></p></div>
                     </div>
+                    <div class="irb-note"><i class='bx bx-info-circle'></i><p><strong>Lưu ý:</strong> Quy trình và biểu mẫu có thể khác nhau giữa các cơ sở. Nội dung này là khung học tập, không thay thế quy định của IRB địa phương.</p></div>
+                </div>
+            </section>
+
+            <section class="irb-section" id="irb-4">
+                <div class="section-index">04</div>
+                <div>
+                    <p class="section-kicker">Xem xét chuyên môn</p>
+                    <h2>IRB đánh giá cân bằng giữa rủi ro và lợi ích</h2>
+                    <div class="review-grid">
+                        <article><h3>Rủi ro - lợi ích</h3><p>Rủi ro dự kiến, biện pháp giảm thiểu, lợi ích trực tiếp và lợi ích xã hội.</p></article>
+                        <article><h3>Chọn đối tượng</h3><p>Nguyên tắc công bằng, áp lực tuyển chọn và bảo vệ nhóm dễ tổn thương.</p></article>
+                        <article><h3>Đồng ý tham gia</h3><p>Người tham gia được thông tin, hiểu và quyết định tự nguyện.</p></article>
+                        <article><h3>Bảo mật dữ liệu</h3><p>Mã hóa, quyền truy cập, lưu trữ, huỷ dữ liệu và truyền dữ liệu.</p></article>
+                    </div>
+                </div>
+            </section>
+
+            <section class="irb-section" id="irb-5">
+                <div class="section-index">05</div>
+                <div>
+                    <p class="section-kicker">Kết quả xem xét</p>
+                    <h2>Quyết định của IRB</h2>
+                    <div class="decision-table">
+                        <div><strong>Phê duyệt</strong><span>Thực hiện theo văn bản đã phê duyệt.</span></div>
+                        <div><strong>Chấp thuận có điều kiện</strong><span>Cần chỉnh sửa trước khi bắt đầu.</span></div>
+                        <div><strong>Từ chối</strong><span>Không thực hiện; có thể chỉnh sửa và nộp lại.</span></div>
+                        <div><strong>Đình chỉ / thu hồi</strong><span>Ngừng hoạt động khi phát sinh vi phạm hoặc rủi ro mới.</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="irb-section" id="irb-6">
+                <div class="section-index">06</div>
+                <div>
+                    <p class="section-kicker">Sau phê duyệt</p>
+                    <h2>Theo dõi và báo cáo</h2>
+                    <div class="followup-grid">
+                        <div><i class='bx bx-refresh'></i><strong>Sửa đổi đề cương</strong><span>Nộp thay đổi trước khi áp dụng.</span></div>
+                        <div><i class='bx bx-error-circle'></i><strong>Sự cố bất thường</strong><span>Báo cáo nghiêm trọng hoặc sự kiện không mong muốn.</span></div>
+                        <div><i class='bx bx-calendar-check'></i><strong>Báo cáo định kỳ</strong><span>Tiến độ, hoàn thành/đình chỉ và gia hạn phê duyệt.</span></div>
+                        <div><i class='bx bx-file'></i><strong>Kết thúc nghiên cứu</strong><span>Báo cáo hoàn thành và kế hoạch lưu trữ dữ liệu.</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="reference-section">
+                <p class="section-kicker">Khung tham chiếu</p>
+                <h2>Nguyên tắc nền tảng</h2>
+                <div class="reference-grid">
+                    <article><strong>Helsinki</strong><p>Ưu tiên quyền lợi và an toàn; xem xét đạo đức độc lập; đồng ý được thông tin.</p></article>
+                    <article><strong>Belmont</strong><p>Tôn trọng con người, hướng thiện và công bằng trong rủi ro/lợi ích.</p></article>
+                    <article><strong>CIOMS</strong><p>Bổ sung hướng dẫn về cộng đồng, nguồn lực hạn chế và hậu nghiên cứu.</p></article>
+                </div>
+            </section>
+        </main>
+
+        <aside class="irb-sidebar">
+            <section class="checklist-panel">
+                <div class="panel-heading"><div><p>Danh sách tự kiểm tra</p><strong id="checklist-progress">0/6 hoàn thành</strong></div><i class='bx bx-list-check'></i></div>
+                <div class="checklist" id="irb-checklist">
+                    <label><input type="checkbox"><span>Xác định đối tượng và rủi ro</span></label>
+                    <label><input type="checkbox"><span>Hoàn thiện đề cương</span></label>
+                    <label><input type="checkbox"><span>Chuẩn bị phiếu đồng ý</span></label>
+                    <label><input type="checkbox"><span>Kiểm tra dữ liệu và bảo mật</span></label>
+                    <label><input type="checkbox"><span>Chuẩn bị CV/xung đột lợi ích</span></label>
+                    <label><input type="checkbox"><span>Xác nhận biểu mẫu IRB địa phương</span></label>
+                </div>
+            </section>
+
+            <section class="ethics-support">
+                <div class="support-heading"><i class='bx bx-message-rounded-detail'></i><div><strong>Câu hỏi quy trình</strong><span>Hỏi IRB, Helsinki, Belmont hoặc CIOMS</span></div></div>
+                <div id="ethics-chat-window" class="support-chat"><p class="support-welcome">Hỏi về hồ sơ, tiêu chuẩn hoặc quy trình xem xét.</p></div>
+                <form id="ethics-chat-form" class="support-form">
+                    <input type="text" id="ethics-chat-input" placeholder="Nhập câu hỏi...">
+                    <button type="submit" id="btn-send-ethics-chat" aria-label="Gửi câu hỏi"><i class='bx bx-send'></i></button>
                 </form>
-            </div>
-        </div>
-        
+            </section>
+        </aside>
     </div>
 </div>
 {% endblock %}

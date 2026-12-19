@@ -2,11 +2,11 @@
 {% block title %}{{ content.title }}{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-    <div class="lg:grid lg:grid-cols-3 lg:gap-8">
+<div class="course-shell chapter-shell">
+    <div class="chapter-layout">
         
         <!-- Cột Nội dung (2/3) -->
-        <div class="lg:col-span-2 bg-white p-6 sm:p-8 rounded-lg shadow-md">
+        <article class="lesson-panel">
             <!-- Header bài học -->
             <div class="mb-6">
                 <h1 class="text-3xl font-bold text-gray-900">{{ content.title }}</h1>
@@ -24,7 +24,7 @@
                     <!-- Nút Tự lượng giá (Trắc nghiệm) -->
                     <button id="start-quiz-btn" data-chapter-id="{{ content.id }}" data-chapter-title="{{ content.title }}" class="flex-1 inline-flex items-center justify-center px-5 py-3 border border-blue-600 text-base font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200">
                         <i class='bx bxs-file-find mr-2'></i>
-                        Tự lượng giá (Trắc nghiệm)
+                        Kiểm tra kiến thức
                     </button>
                 </div>
             </div>
@@ -52,18 +52,30 @@
             <!-- NÚT MỚI: Bài tập Vận dụng -->
             <div class="mt-10 pt-6 border-t">
                 <button id="start-practice-btn" data-chapter-id="{{ content.id }}" data-chapter-title="{{ content.title }}" class="w-full flex items-center justify-center bg-teal-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-teal-700 transition duration-300">
-                    <i class='bx bxs-keyboard mr-2 text-xl'></i>Bài tập Vận dụng (AI)
+                    <i class='bx bx-keyboard mr-2 text-xl'></i>Bài tập vận dụng
                 </button>
             </div>
-        </div>
+        </article>
 
-        <!-- Cột bên phải (có thể để trống hoặc thêm sau) -->
-        <div class="lg:col-span-1 mt-8 lg:mt-0">
-            <div class="bg-white p-6 rounded-lg shadow-md sticky top-24">
-                <h3 class="text-xl font-semibold text-gray-800 mb-4">Thông tin thêm</h3>
-                <p class="text-gray-600">Nội dung bổ trợ hoặc các tài nguyên liên quan cho chương này có thể được thêm vào đây.</p>
+        <aside class="lesson-aside">
+            <div class="lesson-resource">
+                <p class="aside-eyebrow">Tài nguyên</p>
+                {% if download_url %}
+                <a href="{{ download_url }}" target="_blank">
+                    <i class='bx bx-file'></i>
+                    <span><strong>Tài liệu PDF</strong><small>Chương {{ content.id|replace('_', ' & ') }}</small></span>
+                </a>
+                {% endif %}
+                <a href="/proposal-builder">
+                    <i class='bx bx-edit-alt'></i>
+                    <span><strong>Đề cương nghiên cứu</strong><small>Hướng dẫn từng bước</small></span>
+                </a>
+                <a href="/ai-tools">
+                    <i class='bx bx-analyse'></i>
+                    <span><strong>Công cụ thực hành</strong><small>Thống kê &amp; SPSS</small></span>
+                </a>
             </div>
-        </div>
+        </aside>
         
     </div>
 </div>

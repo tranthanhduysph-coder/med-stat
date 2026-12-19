@@ -4,19 +4,23 @@
 {% block content %}
 <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
     
+    <div class="workspace-heading compact">
+        <div><p>Quy trình biên tập đề cương</p><h1>Trình tạo Đề cương NCKH</h1></div>
+        <span>11 mục bắt buộc</span>
+    </div>
     <div class="lg:grid lg:grid-cols-3 lg:gap-8">
         
         <div class="lg:col-span-2 space-y-6" id="proposal-content-area">
             
             <div class="bg-white p-6 sm:p-8 rounded-lg shadow-md">
-                <h1 class="text-3xl font-bold text-gray-900 mb-2">Trình Tạo Đề cương NCKH (với AI)</h1>
-                <p class="text-lg text-gray-600 mb-6">Hãy điền vào các mục dưới đây theo trình tự. Bạn có thể nhấn nút "Gợi ý AI" ở mỗi bước để AI hỗ trợ bạn dựa trên nội dung các chương liên quan.</p>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Nội dung đề cương</h2>
+                <p class="text-sm text-gray-600 mb-6">Hoàn thành theo trình tự. Các mục tham chiếu giáo trình được đánh dấu để tra cứu lại.</p>
                 
                 <div class="mb-6">
                     <label for="proposal-title" class="block text-xl font-semibold text-gray-800 mb-2">1. Tên đề tài (Title)</label>
                     <textarea id="proposal-title" rows="2" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ví dụ: Tỷ lệ và các yếu tố liên quan đến thiếu máu ở phụ nữ mang thai..."></textarea>
                     <button data-step="proposal-title" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI giúp tôi tinh chỉnh Tên đề tài
+                        <i class='bx bx-edit-alt mr-2'></i>Gợi ý tên đề tài
                     </button>
                 </div>
 
@@ -24,7 +28,7 @@
                     <label for="proposal-problem" class="block text-xl font-semibold text-gray-800 mb-2">2. Đặt vấn đề / Tính cấp thiết (Problem Statement)</label>
                     <textarea id="proposal-problem" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Trình bày theo cấu trúc 3 đoạn: Bối cảnh (vấn đề chung), Khoảng trống (chưa ai làm), Tính cấp thiết (lý do làm đề tài này)."></textarea>
                     <button data-step="proposal-problem" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI góp ý phần Đặt vấn đề (Chương 2)
+                        <i class='bx bx-message-square-detail mr-2'></i>Góp ý Đặt vấn đề (Chương 2)
                     </button>
                 </div>
 
@@ -32,7 +36,7 @@
                     <label for="proposal-lit-review" class="block text-xl font-semibold text-gray-800 mb-2">3. Tổng quan tài liệu (Literature Review)</label>
                     <textarea id="proposal-lit-review" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Trình bày các nghiên cứu tương tự đã được thực hiện, các kết quả chính, và khoảng trống tri thức mà nghiên cứu của bạn sẽ giải quyết."></textarea>
                     <button data-step="proposal-lit-review" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI tìm kiếm Tổng quan tài liệu (Google Search)
+                        <i class='bx bx-search-alt mr-2'></i>Tổng quan tài liệu (Google Search)
                     </button>
                 </div>
 
@@ -40,7 +44,7 @@
                     <label for="proposal-general" class="block text-xl font-semibold text-gray-800 mb-2">4. Mục tiêu tổng quát (General Objective)</label>
                     <textarea id="proposal-general" rows="2" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Nêu mục đích cuối cùng, bao quát nhất của nghiên cứu."></textarea>
                     <button data-step="proposal-general" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý Mục tiêu tổng quát (Chương 2)
+                        <i class='bx bx-target-lock mr-2'></i>Gợi ý Mục tiêu tổng quát (Chương 2)
                     </button>
                 </div>
                 
@@ -48,7 +52,7 @@
                     <label for="proposal-specific" class="block text-xl font-semibold text-gray-800 mb-2">5. Mục tiêu cụ thể (Specific Objectives)</label>
                     <textarea id="proposal-specific" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Liệt kê 2-3 mục tiêu chi tiết, có thể đo lường được (theo SMART) để trả lời cho mục tiêu tổng quát. Ví dụ: 1. Xác định tỷ lệ..., 2. Mô tả đặc điểm..., 3. Phân tích yếu tố liên quan..."></textarea>
                     <button data-step="proposal-specific" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý Mục tiêu cụ thể (Chương 2)
+                        <i class='bx bx-list-check mr-2'></i>Gợi ý Mục tiêu cụ thể (Chương 2)
                     </button>
                 </div>
 
@@ -56,7 +60,7 @@
                     <label for="proposal-methods" class="block text-xl font-semibold text-gray-800 mb-2">6. Đối tượng & Phương pháp Nghiên cứu (Methods)</label>
                     <textarea id="proposal-methods" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Mô tả rõ: 1. Thiết kế nghiên cứu (ví dụ: Mô tả cắt ngang), 2. Đối tượng nghiên cứu (ai?), 3. Tiêu chuẩn chọn mẫu, 4. Tiêu chuẩn loại trừ."></textarea>
                     <button data-step="proposal-methods" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý Phương pháp (Chương 3 & 4)
+                        <i class='bx bx-test-tube mr-2'></i>Gợi ý Phương pháp (Chương 3 & 4)
                     </button>
                 </div>
 
@@ -64,7 +68,7 @@
                     <label for="proposal-variables" class="block text-xl font-semibold text-gray-800 mb-2">7. Biến số Nghiên cứu (Variables)</label>
                     <textarea id="proposal-variables" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Liệt kê các biến số sẽ thu thập: Biến phụ thuộc (kết quả chính), Biến độc lập (yếu tố nguy cơ, phơi nhiễm), và các biến thông tin chung (tuổi, giới...)."></textarea>
                     <button data-step="proposal-variables" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý các Biến số (Chương 4)
+                        <i class='bx bx-data mr-2'></i>Gợi ý các Biến số (Chương 4)
                     </button>
                 </div>
 
@@ -72,7 +76,7 @@
                     <label for="proposal-sample" class="block text-xl font-semibold text-gray-800 mb-2">8. Cỡ mẫu & Phương pháp Chọn mẫu (Sample Size)</label>
                     <textarea id="proposal-sample" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="1. Trình bày công thức tính cỡ mẫu (ví dụ: công thức ước lượng 1 tỷ lệ), 2. Giải thích các tham số (p, d, Z), 3. Nêu phương pháp chọn mẫu (ví dụ: Chọn mẫu ngẫu nhiên hệ thống...)."></textarea>
                     <button data-step="proposal-sample" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý Cỡ mẫu & Chọn mẫu (Chương 3)
+                        <i class='bx bx-calculator mr-2'></i>Gợi ý Cỡ mẫu & Chọn mẫu (Chương 3)
                     </button>
                 </div>
 
@@ -80,7 +84,7 @@
                     <label for="proposal-analysis" class="block text-xl font-semibold text-gray-800 mb-2">9. Phương pháp Phân tích Số liệu (Analysis)</label>
                     <textarea id="proposal-analysis" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Mô tả cách xử lý và phân tích số liệu. Ví dụ: 1. Thống kê mô tả (tần số, tỷ lệ, trung bình, SD), 2. Thống kê suy luận (t-test, Chi-square...) để trả lời mục tiêu 2, 3. Sử dụng phần mềm SPSS 27."></textarea>
                     <button data-step="proposal-analysis" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý Phép phân tích (Chương 5 & 11)
+                        <i class='bx bx-bar-chart-alt-2 mr-2'></i>Gợi ý Phép phân tích (Chương 5 & 11)
                     </button>
                 </div>
 
@@ -88,7 +92,7 @@
                     <label for="proposal-ethics" class="block text-xl font-semibold text-gray-800 mb-2">10. Đạo đức Nghiên cứu (Ethics)</label>
                     <textarea id="proposal-ethics" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Nêu các nguyên tắc đạo đức sẽ tuân thủ: 1. Thông qua Hội đồng Đạo đức (IRB), 2. Nguyên tắc đồng ý tự nguyện (Informed Consent), 3. Nguyên tắc bảo mật thông tin."></textarea>
                     <button data-step="proposal-ethics" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI gợi ý nội dung Đạo đức NCKH (Chương 6)
+                        <i class='bx bx-shield-quarter mr-2'></i>Gợi ý nội dung Đạo đức NCKH (Chương 6)
                     </button>
                 </div>
 
@@ -96,7 +100,7 @@
                     <label for="proposal-references" class="block text-xl font-semibold text-gray-800 mb-2">11. Tài liệu Tham khảo (References)</label>
                     <textarea id="proposal-references" rows="5" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Liệt kê các tài liệu tham khảo chính, định dạng theo chuẩn (ví dụ: Vancouver hoặc APA)."></textarea>
                     <button data-step="proposal-references" class="btn-proposal-ai mt-2 inline-flex items-center text-sm font-medium text-blue-600 hover:text-blue-800">
-                        <i class='bx bxs-magic-wand mr-2'></i>AI tìm và định dạng Tài liệu (Google Search)
+                        <i class='bx bx-book-content mr-2'></i>Tìm và định dạng Tài liệu (Google Search)
                     </button>
                 </div>
 
@@ -113,7 +117,7 @@
             <div class="bg-white p-6 rounded-lg shadow-md sticky top-24">
                 <div class="flex items-center space-x-3 mb-4">
                     <div class="flex-shrink-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                        <i class='bx bxs-brain text-2xl text-white'></i>
+                        <i class='bx bx-file-find text-2xl text-white'></i>
                     </div>
                     <div>
                         <h3 class="font-semibold text-gray-800">Gợi ý từ AI</h3>

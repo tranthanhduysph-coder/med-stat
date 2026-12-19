@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (error) {
             console.error(`Lỗi khi gọi ${endpoint}:`, error);
-            alert(`Lỗi: ${error.message}`);
             return { error: error.message };
         } finally {
             loadingSpinner.style.display = 'none';
@@ -30,28 +29,100 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function formatAIResponse(text) {
         if (!text) return "";
-        let safeText = text.replace(/[&<>"']/g, function(m) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m];
-        });
 
-        return safeText
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/^### (.*$)/gm, '<h3 class="text-xl font-semibold mt-4 mb-2">$1</h3>')
-            .replace(/^## (.*$)/gm, '<h2 class="text-2xl font-bold mt-6 mb-3">$1</h2>')
-            .replace(/^- (.*$)/gm, '<ul class="list-disc list-inside mb-4"><li>$1</li></ul>')
-            .replace(/^(\d+)\. (.*$)/gm, '<ol class="list-decimal list-inside mb-4"><li>$2</li></ol>')
-            .replace(/\n/g, '<br>')
-            .replace(/<\/ul><br><ul>/g, '')
-            .replace(/<\/ol><br><ol>/g, '')
-            .replace(/<pre><br>/g, '<pre>') // Fix lỗi ngắt dòng trong code block
-            .replace(/<br><\/pre>/g, '</pre>'); // Fix lỗi ngắt dòng trong code block
+        const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+        const html = [];
+
+        function formatInline(value) {
+            let safeValue = escapeHTML(value);
+            safeValue = safeValue.replace(/`([^`]+)`/g, '<code>$1</code>');
+            safeValue = safeValue.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+                '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">$1</a>');
+            safeValue = safeValue.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            safeValue = safeValue.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+            safeValue = safeValue.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+            return safeValue;
+        }
+
+        for (let index = 0; index < lines.length;) {
+            const line = lines[index];
+
+            if (!line.trim()) {
+                index++;
+                continue;
+            }
+
+            if (line.trim().startsWith('```')) {
+                index++;
+                const codeLines = [];
+                while (index < lines.length && !lines[index].trim().startsWith('```')) {
+                    codeLines.push(lines[index]);
+                    index++;
+                }
+                if (index < lines.length) index++;
+                html.push(`<pre class="bg-gray-800 text-white rounded-md p-4 overflow-x-auto my-4"><code>${escapeHTML(codeLines.join('\n'))}</code></pre>`);
+                continue;
+            }
+
+            const heading = line.match(/^#{1,3}\s+(.+)$/);
+            if (heading) {
+                const level = line.match(/^#{1,3}/)[0].length;
+                const headingClass = level === 1
+                    ? 'text-2xl font-bold mt-6 mb-3'
+                    : level === 2
+                        ? 'text-xl font-semibold mt-5 mb-2'
+                        : 'text-lg font-semibold mt-4 mb-2';
+                html.push(`<h${level} class="${headingClass}">${formatInline(heading[1])}</h${level}>`);
+                index++;
+                continue;
+            }
+
+            if (/^[-*]\s+/.test(line)) {
+                const items = [];
+                while (index < lines.length && /^[-*]\s+/.test(lines[index])) {
+                    items.push(`<li>${formatInline(lines[index].replace(/^[-*]\s+/, ''))}</li>`);
+                    index++;
+                }
+                html.push(`<ul class="list-disc list-outside pl-6 my-3 space-y-1">${items.join('')}</ul>`);
+                continue;
+            }
+
+            if (/^\d+[.)]\s+/.test(line)) {
+                const items = [];
+                while (index < lines.length && /^\d+[.)]\s+/.test(lines[index])) {
+                    items.push(`<li>${formatInline(lines[index].replace(/^\d+[.)]\s+/, ''))}</li>`);
+                    index++;
+                }
+                html.push(`<ol class="list-decimal list-outside pl-6 my-3 space-y-1">${items.join('')}</ol>`);
+                continue;
+            }
+
+            if (line.startsWith('> ')) {
+                const quotes = [];
+                while (index < lines.length && lines[index].startsWith('> ')) {
+                    quotes.push(formatInline(lines[index].replace(/^>\s*/, '')));
+                    index++;
+                }
+                html.push(`<blockquote class="border-l-4 border-gray-300 pl-4 my-3 italic text-gray-600">${quotes.join('<br>')}</blockquote>`);
+                continue;
+            }
+
+            const paragraph = [line];
+            index++;
+            while (index < lines.length
+                && lines[index].trim()
+                && !/^#{1,3}\s+/.test(lines[index])
+                && !/^[-*]\s+/.test(lines[index])
+                && !/^\d+[.)]\s+/.test(lines[index])
+                && !lines[index].startsWith('> ')
+                && !lines[index].trim().startsWith('```')) {
+                paragraph.push(lines[index]);
+                index++;
+            }
+            html.push(`<p class="mb-3">${formatInline(paragraph.join(' '))}</p>`);
+        }
+
+        return html.join('');
     }
 
     function displayAIResponse(targetElement, text, sources = []) {
@@ -483,12 +554,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatSendBtn = document.getElementById('btn-send-chat');
 
     if (chatWindow) {
-        chatSendBtn.addEventListener('click', handleChatSend);
-        chatInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleChatSend();
+        const assistantForm = document.getElementById('assistant-form');
+        const clearChatBtn = document.getElementById('clear-chat-btn');
+
+        assistantForm?.addEventListener('submit', (event) => {
+            event.preventDefault();
+            handleChatSend();
+        });
+
+        chatInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                assistantForm?.requestSubmit();
             }
+        });
+
+        document.querySelectorAll('.prompt-button').forEach((button) => {
+            button.addEventListener('click', () => {
+                chatInput.value = button.dataset.prompt || '';
+                chatInput.focus();
+            });
+        });
+
+        clearChatBtn?.addEventListener('click', () => {
+            chatWindow.innerHTML = `
+                <article class="chat-message assistant-message">
+                    <div class="message-label">Hệ thống khóa học</div>
+                    <p>Bạn có thể hỏi về khái niệm, quy trình nghiên cứu, phân tích dữ liệu, SPSS hoặc cấu trúc báo cáo khoa học.</p>
+                </article>`;
         });
 
         async function handleChatSend() {
@@ -496,24 +589,19 @@ document.addEventListener('DOMContentLoaded', () => {
             if (userQuery === "") return;
 
             chatWindow.innerHTML += `
-                <div class="flex justify-end">
-                    <div class="bg-blue-100 p-4 rounded-lg rounded-br-none shadow-sm max-w-[80%]">
-                        <p class="text-sm text-gray-800">${escapeHTML(userQuery)}</p>
-                    </div>
-                </div>`;
+                <article class="chat-message user-message">
+                    <div class="message-label">Câu hỏi</div>
+                    <p>${escapeHTML(userQuery)}</p>
+                </article>`;
             
             chatInput.value = "";
             chatWindow.scrollTop = chatWindow.scrollHeight;
 
             chatWindow.innerHTML += `
-                <div id="ai-typing" class="flex items-start space-x-3">
-                    <div class="flex-shrink-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                        <i class='bx bxs-brain text-2xl text-white'></i>
-                    </div>
-                    <div class="bg-gray-200 p-4 rounded-lg rounded-tl-none shadow-sm">
-                        <p class="text-sm text-gray-500 italic">AI đang suy nghĩ...</p>
-                    </div>
-                </div>`;
+                <article id="ai-typing" class="chat-message assistant-message">
+                    <div class="message-label">Đang tra cứu</div>
+                    <p>Đang tổng hợp nội dung phù hợp...</p>
+                </article>`;
             chatWindow.scrollTop = chatWindow.scrollHeight;
 
             const response = await fetchFromBackend('/api/assistant', { query: userQuery });
@@ -522,14 +610,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typingIndicator) typingIndicator.remove();
 
             let aiResponseHTML = `
-                <div class="flex items-start space-x-3">
-                    <div class="flex-shrink-0 w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
-                        <i class='bx bxs-brain text-2xl text-white'></i>
-                    </div>
-                    <div class="bg-gray-200 p-4 rounded-lg rounded-tl-none shadow-sm max-w-[80%]">
-                        <div class="ai-response text-sm text-gray-800">
-                            ${formatAIResponse(response.text || response.error)}
-                        </div>`;
+                <article class="chat-message assistant-message">
+                    <div class="message-label">Phản hồi hỗ trợ</div>
+                    <div class="ai-response text-sm text-gray-800">
+                        ${formatAIResponse(response.text || response.error)}
+                    </div>`;
 
             if (response.sources && response.sources.length > 0) {
                 aiResponseHTML += '<div class="citation mt-3 pt-2 border-t border-gray-300">';
@@ -540,7 +625,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 aiResponseHTML += '</ul></div>';
             }
             
-            aiResponseHTML += `</div></div>`;
+            aiResponseHTML += `</article>`;
             chatWindow.innerHTML += aiResponseHTML;
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
@@ -611,6 +696,20 @@ document.addEventListener('DOMContentLoaded', () => {
             ethicsChatWindow.innerHTML += aiResponseHTML;
             ethicsChatWindow.scrollTop = ethicsChatWindow.scrollHeight;
         }
+    }
+
+    const irbChecklist = document.getElementById('irb-checklist');
+    const checklistProgress = document.getElementById('checklist-progress');
+
+    if (irbChecklist && checklistProgress) {
+        const updateChecklist = () => {
+            const boxes = irbChecklist.querySelectorAll('input[type="checkbox"]');
+            const checked = irbChecklist.querySelectorAll('input[type="checkbox"]:checked').length;
+            checklistProgress.textContent = `${checked}/${boxes.length} hoàn thành`;
+        };
+
+        irbChecklist.addEventListener('change', updateChecklist);
+        updateChecklist();
     }
 
 });

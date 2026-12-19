@@ -1,16 +1,85 @@
 import os
 import json
+import time
 import requests
+from collections import defaultdict, deque
 from flask import Flask, render_template, request, jsonify
 from dotenv import load_dotenv 
 
 load_dotenv() 
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_REQUEST_BYTES", str(64 * 1024)))
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "local-development-only")
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify({"error": "Dữ liệu gửi lên vượt quá kích thước cho phép."}), 413
 
 # --- CẤU HÌNH API ---
-API_KEY = os.environ.get("GEMINI_API_KEY", "") 
-GEMINI_API_URL_BASE = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent"
+API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_API_URL = os.environ.get(
+    "GEMINI_API_URL",
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+)
+MAX_API_REQUESTS = int(os.environ.get("MAX_API_REQUESTS", "30"))
+API_WINDOW_SECONDS = int(os.environ.get("API_WINDOW_SECONDS", "60"))
+MAX_QUERY_LENGTH = int(os.environ.get("MAX_QUERY_LENGTH", "4000"))
+API_REQUESTS = defaultdict(deque)
+
+
+def _json_object(required_fields=None):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({"error": "Dữ liệu JSON không hợp lệ."}), 400)
+
+    if required_fields:
+        missing = [field for field in required_fields if field not in data]
+        if missing:
+            return None, (jsonify({"error": f"Thiếu trường: {', '.join(missing)}"}), 400)
+
+    return data, None
+
+
+def _validate_text(value, field_name="Nội dung", max_length=MAX_QUERY_LENGTH):
+    if not isinstance(value, str):
+        return None, f"{field_name} phải là chuỗi."
+
+    value = value.strip()
+    if not value:
+        return None, f"Vui lòng nhập {field_name.lower()}."
+    if len(value) > max_length:
+        return None, f"{field_name} vượt quá {max_length} ký tự."
+
+    return value, None
+
+
+def _api_rate_limit():
+    if not request.path.startswith("/api/"):
+        return None
+
+    now = time.monotonic()
+    key = request.remote_addr or "unknown"
+    timestamps = API_REQUESTS[key]
+
+    while timestamps and now - timestamps[0] > API_WINDOW_SECONDS:
+        timestamps.popleft()
+
+    if len(timestamps) >= MAX_API_REQUESTS:
+        retry_after = max(1, int(API_WINDOW_SECONDS - (now - timestamps[0])))
+        response = jsonify({"error": "Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau."})
+        response.status_code = 429
+        response.headers["Retry-After"] = str(retry_after)
+        return response
+
+    timestamps.append(now)
+    return None
+
+
+@app.before_request
+def enforce_api_rate_limit():
+    return _api_rate_limit()
 
 # --- NỘI DUNG KHÓA HỌC (ĐÃ SỬA LỖI ĐƯỜNG DẪN) ---
 COURSE_MODULES = {
@@ -18,27 +87,27 @@ COURSE_MODULES = {
         "title": "Module 1-3: Nền tảng NCKH",
         "download_url": "/static/downloads/Chương 1 - 3.pdf",
         "chapters": {
-            "1": { "id": "1", "title": "Chương 1: Tổng quan về NCKH", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_1.html" },
-            "2": { "id": "2", "title": "Chương 2: Đặt vấn đề, Mục tiêu, Giả thuyết", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_2.html" },
-            "3": { "id": "3", "title": "Chương 3: Thiết kế NCKH & Cỡ mẫu", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_3.html" }
+            "1": { "id": "1", "title": "Chương 1: Tổng quan về NCKH", "summary": "Khái niệm, vai trò và quy trình cơ bản của nghiên cứu khoa học y học.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_1.html" },
+            "2": { "id": "2", "title": "Chương 2: Đặt vấn đề, Mục tiêu, Giả thuyết", "summary": "Cách xây dựng vấn đề, mục tiêu và giả thuyết nghiên cứu.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_2.html" },
+            "3": { "id": "3", "title": "Chương 3: Thiết kế NCKH & Cỡ mẫu", "summary": "Các thiết kế nghiên cứu, tiêu chuẩn chọn mẫu và công thức tính cỡ mẫu.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_3.html" }
         }
     },
     "module4-6": {
         "title": "Module 4-6: Thu thập, Xử lý, Báo cáo",
         "download_url": "/static/downloads/Chương 4-6.pdf",
         "chapters": {
-            "4": { "id": "4", "title": "Chương 4: Biến số & Thu thập Số liệu", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_4.html" },
-            "5": { "id": "5", "title": "Chương 5: Phân tích & Trình bày Số liệu", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_5.html" },
-            "6": { "id": "6", "title": "Chương 6: Viết Báo cáo NCKH (IMRAD)", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_6.html" }
+            "4": { "id": "4", "title": "Chương 4: Biến số & Thu thập Số liệu", "summary": "Phân loại biến số, xây dựng phiếu thu thập và quy trình thu thập dữ liệu.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_4.html" },
+            "5": { "id": "5", "title": "Chương 5: Phân tích & Trình bày Số liệu", "summary": "Thống kê mô tả, xây dựng bảng biểu và trình bày kết quả nghiên cứu.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_5.html" },
+            "6": { "id": "6", "title": "Chương 6: Viết Báo cáo NCKH (IMRAD)", "summary": "Cấu trúc IMRAD, cách viết từng phần và trình bày tài liệu tham khảo.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_6.html" }
         }
     },
     "module7-11": {
         "title": "Module 7-11: Lab Thực hành SPSS",
         "download_url": "/static/downloads/Chương 7-8.pdf",
         "chapters": {
-            "7_8": { "id": "7_8", "title": "Chương 7 & 8: Nhập và Làm sạch Dữ liệu", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_7_8.html" },
-            "9": { "id": "9", "title": "Chương 9: Tính toán & Xử lý Số liệu", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_9.html" },
-            "10_11": { "id": "10_11", "title": "Chương 10 & 11: Thống kê & Kiểm định", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_10_11.html" }
+            "7_8": { "id": "7_8", "title": "Chương 7 & 8: Nhập và Làm sạch Dữ liệu", "summary": "Thực hành nhập dữ liệu, tạo biến và xử lý dữ liệu thiếu hoặc bất thường trong SPSS.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_7_8.html" },
+            "9": { "id": "9", "title": "Chương 9: Tính toán & Xử lý Số liệu", "summary": "Tạo biến mới, tái mã hóa và xử lý dữ liệu trong môi trường SPSS.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_9.html" },
+            "10_11": { "id": "10_11", "title": "Chương 10 & 11: Thống kê & Kiểm định", "summary": "Thống kê mô tả, kiểm định giả thuyết và cách diễn giải kết quả SPSS.", "video_url": "https://www.youtube.com/embed/placeholder", "content_file": "chapter_10_11.html" }
         }
     }
 }
@@ -48,7 +117,7 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     if not API_KEY:
         return {"error": "GEMINI_API_KEY chưa được thiết lập trên server."}, 500
 
-    request_url = f"{GEMINI_API_URL_BASE}?key={API_KEY}"
+    request_url = f"{GEMINI_API_URL}?key={API_KEY}"
     payload = {
         "contents": [{"parts": [{"text": user_query}]}],
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -63,8 +132,14 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
     headers = {"Content-Type": "application/json"}
     
     try:
-        response = requests.post(request_url, headers=headers, data=json.dumps(payload), timeout=120)
-        
+        response = None
+        retryable_statuses = {429, 500, 502, 503, 504}
+        for attempt in range(3):
+            response = requests.post(request_url, headers=headers, data=json.dumps(payload), timeout=120)
+            if response.status_code not in retryable_statuses or attempt == 2:
+                break
+            time.sleep(attempt + 1)
+
         if response.status_code == 200:
             result = response.json()
             if "candidates" not in result or not result["candidates"]:
@@ -100,7 +175,13 @@ def _call_gemini_api(user_query, system_instruction, use_grounding=False, json_s
             else:
                 return {"text": content, "sources": sources}, 200
         else:
-            return {"error": f"Lỗi API: {response.status_code}. {response.text}"}, response.status_code
+            if response.status_code in {401, 403}:
+                return {"error": "Gemini từ chối xác thực API key. Hãy kiểm tra GEMINI_API_KEY."}, 401
+            if response.status_code == 404:
+                return {"error": "Gemini model hoặc endpoint không tồn tại. Hãy kiểm tra GEMINI_API_URL."}, 404
+            if response.status_code == 429:
+                return {"error": "Gemini đang giới hạn yêu cầu. Vui lòng thử lại sau."}, 429
+            return {"error": f"Gemini tạm thời không phản hồi (HTTP {response.status_code})."}, response.status_code
     except requests.exceptions.RequestException as e:
         return {"error": f"Lỗi kết nối: {e}"}, 500
     except json.JSONDecodeError as e:
@@ -146,8 +227,10 @@ def ethics():
 # --- CÁC API ENDPOINT (LOGIC AI) ---
 @app.route("/api/quiz", methods=["POST"])
 def api_quiz():
-    data = request.json
-    chapter_id = data.get("chapterId", "1") 
+    data, error = _json_object()
+    if error:
+        return error
+    chapter_id = data.get("chapterId", "1")
     chapter_title = "chung"
     for module in COURSE_MODULES.values():
         if chapter_id in module["chapters"]:
@@ -173,7 +256,9 @@ def api_quiz():
 # --- API MỚI CHO BÀI TẬP VẬN DỤNG ---
 @app.route("/api/practice_exercise", methods=["POST"])
 def api_practice_exercise():
-    data = request.json
+    data, error = _json_object(["action"])
+    if error:
+        return error
     action = data.get("action")
     chapter_id = data.get("chapterId", "1")
     
@@ -205,7 +290,9 @@ def api_practice_exercise():
     elif action == "submit_feedback":
         # AI chấm bài và sửa lỗi
         problem = data.get("problem", {})
-        user_answer = data.get("user_answer", "")
+        user_answer, validation_error = _validate_text(data.get("user_answer", ""), "Câu trả lời", 8000)
+        if validation_error:
+            return jsonify({"error": validation_error}), 400
         
         system_prompt = f"Bạn là giảng viên SPSS (Chương 10, 11). Một sinh viên đang làm bài tập về '{chapter_title}'. Dưới đây là đề bài, đáp án đúng (để bạn tham khảo), và câu trả lời của sinh viên. Hãy nhận xét, sửa lỗi, và hướng dẫn họ. Trả lời trực tiếp, thân thiện, và tập trung vào việc giúp họ hiểu tại sao họ đúng hoặc sai (ví dụ: 'Bạn kết luận đúng rồi, vì p < 0.05...')."
         user_query = f"""
@@ -229,7 +316,9 @@ def api_practice_exercise():
 
 @app.route("/api/proposal", methods=["POST"])
 def api_proposal():
-    data = request.json
+    data, error = _json_object(["step"])
+    if error:
+        return error
     step = data.get("step")
     context = data.get("context", {})
     system_prompt = "Bạn là cố vấn NCKH, chuyên sâu về giáo trình 11 chương của ThS. Trần Thanh Duy. Giúp sinh viên phát triển đề cương."
@@ -266,7 +355,9 @@ def api_proposal():
 
 @app.route("/api/advisor", methods=["POST"])
 def api_advisor():
-    data = request.json
+    data, error = _json_object(["goal", "groups", "varType", "dist"])
+    if error:
+        return error
     user_query = f"Tôi muốn {data.get('goal')}, so sánh {data.get('groups')}. Biến kết quả là {data.get('varType')} và có phân phối {data.get('dist')}. Tôi nên dùng phép kiểm định nào?"
     system_prompt = "Bạn là chuyên gia Thống kê Y học (Chương 11, Bảng 11.1). Đưa ra tên phép kiểm định (ví dụ: Independent t-test, Chi-square), giải thích tại sao, và nêu đường dẫn menu SPSS."
     response, status_code = _call_gemini_api(user_query, system_prompt)
@@ -274,8 +365,13 @@ def api_advisor():
 
 @app.route("/api/grader", methods=["POST"])
 def api_grader():
-    data = request.json
-    user_query = f"Đây là phần \"{data.get('section')}\" của tôi. Hãy góp ý:\n\n\"{data.get('text')}\""
+    data, error = _json_object(["section", "text"])
+    if error:
+        return error
+    text, validation_error = _validate_text(data.get("text"), "Nội dung", 8000)
+    if validation_error:
+        return jsonify({"error": validation_error}), 400
+    user_query = f"Đây là phần \"{data.get('section')}\" của tôi. Hãy góp ý:\n\n\"{text}\""
     system_prompt = "Bạn là nhà phản biện khoa học (Chương 6, IMRAD). Đọc đoạn văn và đưa ra 3 Góp ý Xây dựng: (1) Điểm tốt, (2) Điểm cần cải thiện, và (3) Các mục còn thiếu."
     response, status_code = _call_gemini_api(user_query, system_prompt)
     return jsonify(response), status_code
@@ -289,16 +385,24 @@ def api_scenario():
 
 @app.route("/api/assistant", methods=["POST"])
 def api_assistant():
-    data = request.json
-    user_query = data.get("query")
+    data, error = _json_object(["query"])
+    if error:
+        return error
+    user_query, validation_error = _validate_text(data.get("query"), "Câu hỏi")
+    if validation_error:
+        return jsonify({"error": validation_error}), 400
     system_prompt = "Bạn là Trợ lý AI, đào tạo dựa trên giáo trình 11 chương NCKH & Thống kê Y học của ThS. Trần Thanh Duy. Chỉ trả lời dựa trên kiến thức từ giáo trình này. Dùng Google Search để tra cứu các khái niệm trong giáo trình và trả lời chính xác, trích dẫn nguồn (nếu có)."
     response, status_code = _call_gemini_api(user_query, system_prompt, use_grounding=True)
     return jsonify(response), status_code
 
 @app.route("/api/ethics_chat", methods=["POST"])
 def api_ethics_chat():
-    data = request.json
-    user_query = data.get("query")
+    data, error = _json_object(["query"])
+    if error:
+        return error
+    user_query, validation_error = _validate_text(data.get("query"), "Câu hỏi")
+    if validation_error:
+        return jsonify({"error": validation_error}), 400
     system_prompt = "Bạn là chuyên gia về Đạo đức Nghiên cứu Y học. Chỉ trả lời câu hỏi liên quan đến Tuyên ngôn Helsinki, Báo cáo Belmont, và CIOMS. Dùng Google Search để tra cứu thêm. Nếu người dùng hỏi về thống kê (p-value, t-test) hay SPSS, hãy lịch sự từ chối và gợi ý họ dùng trang 'Công cụ AI' hoặc 'Trợ lý AI'."
     response, status_code = _call_gemini_api(user_query, system_prompt, use_grounding=True)
     return jsonify(response), status_code
@@ -306,5 +410,5 @@ def api_ethics_chat():
 # --- KHỞI CHẠY SERVER ---
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    # TẮT debug=False khi deploy chính thức
-    app.run(host="0.0.0.0", port=port, debug=True)
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="0.0.0.0", port=port, debug=debug)
